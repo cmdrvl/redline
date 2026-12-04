@@ -16,6 +16,8 @@ brew install cmdrvl/tap/redline
 
 </div>
 
+> **Try `redline` live in your browser (compiled Rust WASM):** Walk through the interactive 4-step Form 8-K & contract redliner powered directly by [`@cmdrvl/web`](https://github.com/cmdrvl/web) Rust WebAssembly (`redline_compare`) plus a copy-ready Claude Artifact prompt at **[cmdrvl.com/tools/redline/](https://cmdrvl.com/tools/redline/)** (zero uploads, works offline) · Browse all 17 interactive CLI demos at **[cmdrvl.com/tools/](https://cmdrvl.com/tools/)**.
+
 ---
 
 An 8-K and its amendment. Last year's 10-K and this year's. A contract and its redraft. You need to know what changed, and you need to point at it.
@@ -357,5 +359,20 @@ cargo check --target wasm32-unknown-unknown --no-default-features
 The core is a library with no filesystem, clock or network access (`src/canon`, `src/tokens.rs`, `src/diff.rs`, `src/classify.rs`, `src/engine.rs`) and builds for `wasm32-unknown-unknown`. The command-line tool is a thin layer over it behind the `cli` feature.
 
 For the full toolchain guide, see the [Agent Operator Guide](https://github.com/cmdrvl/.github/blob/main/profile/AGENT_PROMPT.md). Run `redline --describe` for this tool's machine-readable contract.
+
+---
+
+## Part of the CMD+RVL Open-Source Suite
+
+- **Live Rust WASM demo & Claude Artifact prompt: [cmdrvl.com/tools/redline/](https://cmdrvl.com/tools/redline/)**
+- **`rvl`** ([demo](https://cmdrvl.com/tools/rvl/) · [GitHub](https://github.com/cmdrvl/rvl)) — rank the smallest set of numeric cells explaining >=95% of tabular change
+- **`verify`** ([live WASM demo](https://cmdrvl.com/tools/verify/) · [GitHub](https://github.com/cmdrvl/verify)) — evaluate declared constraints and ground quotes against pinned sources
+- **`lock`** ([live WASM demo](https://cmdrvl.com/tools/lock/) · [GitHub](https://github.com/cmdrvl/lock)) — pin artifact hashes, fingerprints, and tool versions into a self-hashed lockfile
+- **`pack`** ([live WASM demo](https://cmdrvl.com/tools/pack/) · [GitHub](https://github.com/cmdrvl/pack)) — seal locks, redlines, and reports into an offline-verifiable evidence pack
+- **`coverage`** ([demo](https://cmdrvl.com/tools/coverage/) · [GitHub](https://github.com/cmdrvl/coverage)) — measure population completeness, over-coverage, Kish `n_eff`, and independent origins
+
+Browse all 17 interactive CLI demos at **[cmdrvl.com/tools/](https://cmdrvl.com/tools/)**, embed browser verification with **[`@cmdrvl/web`](https://github.com/cmdrvl/web)**, or inspect the full open-source suite at **[github.com/cmdrvl](https://github.com/cmdrvl)**.
+
+---
 
 *`redline` is part of the open-source toolchain from the [CMD+RVL](https://cmdrvl.com) lineage and AI enablement practice. MIT-licensed. Contributions welcome from any practice or stack.*
