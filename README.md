@@ -371,8 +371,10 @@ For the full toolchain guide, see the [Agent Operator Guide](https://github.com/
 - **`pack`** ([live WASM demo](https://cmdrvl.com/tools/pack/) · [GitHub](https://github.com/cmdrvl/pack)) — seal locks, redlines, and reports into an offline-verifiable evidence pack
 - **`coverage`** ([demo](https://cmdrvl.com/tools/coverage/) · [GitHub](https://github.com/cmdrvl/coverage)) — measure population completeness, over-coverage, Kish `n_eff`, and independent origins
 
+**Pairing with hosted data & MCPs:** `redline` runs locally on your own documents. For recurring filing or contract workflows, pair it with [**EDGAR MCP**](https://cmdrvl.com/tools/edgar/) (keyed SEC filing pairs and amendments), [**Signet MCP**](https://cmdrvl.com/tools/signet/) (keyed SOW/MSA/order-form policy review), [**Vigil MCP**](https://cmdrvl.com/tools/vigil/) (keyed filing findings and agreement duties), or pre-baked 10-K redline packs over HTTP via the [**x402 Evidence Pack API**](https://cmdrvl.com/x402/).
+
 Browse all 17 interactive CLI demos at **[cmdrvl.com/tools/](https://cmdrvl.com/tools/)**, embed browser verification with **[`@cmdrvl/web`](https://github.com/cmdrvl/web)**, or inspect the full open-source suite at **[github.com/cmdrvl](https://github.com/cmdrvl)**.
 
 ---
 
-*`redline` is part of the open-source toolchain from the [CMD+RVL](https://cmdrvl.com) lineage and AI enablement practice. MIT-licensed. Contributions welcome from any practice or stack.*
+*`redline` is part of the open-source toolchain from [CMD+RVL](https://cmdrvl.com) ([CLI demos](https://cmdrvl.com/tools/) · [MCP servers](https://cmdrvl.com/mcp-servers/) · [workshops & engagements](https://cmdrvl.com/packages/)). MIT-licensed. Contributions welcome from any practice or stack.*
