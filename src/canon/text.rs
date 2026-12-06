@@ -51,7 +51,7 @@ fn starts_list_item(line: &str) -> bool {
 ///
 /// `special` is asked at every non-whitespace character whether something
 /// other than literal text starts there. It returns the decoded replacement
-/// and the offset just past it. HTML mode uses it for character references.
+/// and the offset just past it. An empty replacement skips invisible text.
 pub(super) fn scan_range(
     source: &str,
     range: Range<usize>,
@@ -75,6 +75,12 @@ pub(super) fn scan_range(
                     break;
                 };
                 if !ws.is_whitespace() {
+                    if let Some((decoded, end)) = special(source, pos, limit)
+                        && decoded.is_empty()
+                    {
+                        pos = end;
+                        continue;
+                    }
                     break;
                 }
                 let next = pos + ws.len_utf8();
@@ -95,9 +101,9 @@ pub(super) fn scan_range(
         }
         if let Some((decoded, end)) = special(source, pos, limit) {
             builder.verbatim(source, run_start..pos);
-            if decoded.chars().all(char::is_whitespace) {
+            if !decoded.is_empty() && decoded.chars().all(char::is_whitespace) {
                 builder.separator(pos..end, false);
-            } else {
+            } else if !decoded.is_empty() {
                 builder.mapped(&decoded, pos..end);
             }
             pos = end;

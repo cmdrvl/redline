@@ -101,7 +101,7 @@ Swapping the two inputs gives the mirror-image report: same spans, `clause_added
 | `auto` (default) | Picks `html-text` when both inputs open as HTML documents (`<!DOCTYPE html` or `<html>`; EDGAR wrapper lines may come first) and `whitespace` when both open with text. Refuses when they differ, or when one opens with some other tag and could be an HTML fragment, Markdown or tagged text. | Most runs |
 | `raw` | Nothing. Every byte counts. | Config files, anything where whitespace matters |
 | `whitespace` | Runs of whitespace collapse to one space. Re-wrapping is not a change. A blank line is a paragraph break. | Plain text, extracted PDF text |
-| `html-text` | Tags, attributes, comments, `<script>`, `<style>`, the document title and the hidden Inline XBRL header (`<ix:header>`). Entities are decoded. Whitespace collapses. | SEC filings, web pages, HTML contracts |
+| `html-text` | Tags, attributes, comments, `<script>`, `<style>`, the document title, the hidden Inline XBRL header (`<ix:header>`), and zero-width filler (U+200B, U+2060, U+FEFF). Entities are decoded. Whitespace collapses. | SEC filings, web pages, HTML contracts |
 
 ### Hunk classes
 

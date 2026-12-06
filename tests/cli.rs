@@ -172,6 +172,47 @@ fn identical_and_restyled_documents_exit_0() {
 }
 
 #[test]
+fn html_filler_is_formatting_and_keeps_adjacent_edit_spans() {
+    let sandbox = Sandbox::new();
+    let before = "<table><tr><td></td></tr></table><p>Balance 120 USD</p>";
+    let with_filler =
+        "<table><tr><td>&#8203;</td></tr></table><p>Bal\u{200b}ance \u{2060}120\u{feff} USD</p>";
+    let old = sandbox.write("old.htm", before.as_bytes());
+    let restyled = sandbox.write("restyled.htm", with_filler.as_bytes());
+    let output = sandbox.run(&[&old, &restyled, "--json", "--mode", "html-text"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stdout(&output));
+    let report = json(&output);
+    assert_eq!(report["outcome"], "NO_SEMANTIC_CHANGE");
+    assert_eq!(report["summary"]["semantic_hunks"], 0);
+    assert_eq!(report["summary"]["formatting_only_hunks"], 1);
+    let raw = sandbox.run(&[&old, &restyled, "--json", "--mode", "raw"]);
+    assert_eq!(raw.status.code(), Some(1));
+
+    let after = with_filler.replace("120", "145");
+    let new = sandbox.write("new.htm", after.as_bytes());
+    let output = sandbox.run(&[&old, &new, "--json", "--mode", "html-text"]);
+    assert_eq!(output.status.code(), Some(1), "{}", stdout(&output));
+    let report = json(&output);
+    assert_eq!(report["summary"]["semantic_hunks"], 1);
+    let edit = report["hunks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|hunk| hunk["class"] == "numeric_changed")
+        .unwrap();
+    let old_start = before.find("120").unwrap();
+    let new_start = after.find("145").unwrap();
+    assert_eq!(
+        edit["old_span"],
+        serde_json::json!([old_start, old_start + 3])
+    );
+    assert_eq!(
+        edit["new_span"],
+        serde_json::json!([new_start, new_start + 3])
+    );
+}
+
+#[test]
 fn exit_zero_on_change_masks_only_the_change_verdict() {
     let sandbox = Sandbox::new();
     let changed = sandbox.run(&[OLD, NEW, "--json", "--exit-zero-on-change"]);

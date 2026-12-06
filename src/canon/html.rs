@@ -6,6 +6,8 @@
 //! would be more forgiving of broken nesting, but it would also discard the
 //! byte offsets this tool exists to preserve.
 
+use std::ops::Range;
+
 use super::entities;
 use super::text;
 use super::{Builder, Edges};
@@ -99,12 +101,12 @@ pub(super) fn scan(source: &str, builder: &mut Builder) {
         let text_end = next_markup(bytes, pos);
         if text_end > pos {
             // Text inside the head implicitly ends it and is rendered.
-            if in_head && !source[pos..text_end].chars().all(char::is_whitespace) {
+            if (in_head || !body_started) && has_visible_text(source, pos..text_end) {
                 in_head = false;
+                body_started = true;
             }
             if !in_head {
-                body_started |= !source[pos..text_end].chars().all(char::is_whitespace);
-                text::scan_range(source, pos..text_end, builder, entities::decode);
+                text::scan_range(source, pos..text_end, builder, html_replacement);
             }
             pos = text_end;
             continue;
@@ -123,7 +125,7 @@ pub(super) fn scan(source: &str, builder: &mut Builder) {
                     let content_end = close.unwrap_or(bytes.len());
                     in_head = false;
                     body_started = true;
-                    text::scan_range(source, content..content_end, builder, no_references);
+                    text::scan_range(source, content..content_end, builder, literal_replacement);
                     pos = close.map_or(bytes.len(), |at| at + 3);
                 } else if let Some(at) = find_byte(bytes, pos, b'>') {
                     pos = at + 1;
@@ -215,7 +217,7 @@ pub(super) fn scan(source: &str, builder: &mut Builder) {
                         if let Some((content_end, after)) = end {
                             if !in_head {
                                 let content = pos..content_end;
-                                text::scan_range(source, content, builder, entities::decode);
+                                text::scan_range(source, content, builder, html_replacement);
                             }
                             pos = after;
                         }
@@ -224,7 +226,7 @@ pub(super) fn scan(source: &str, builder: &mut Builder) {
                         let (content_end, after) =
                             end_tag(bytes, pos, name).unwrap_or((bytes.len(), bytes.len()));
                         if !in_head {
-                            text::scan_range(source, pos..content_end, builder, entities::decode);
+                            text::scan_range(source, pos..content_end, builder, html_replacement);
                         }
                         pos = after;
                     }
@@ -233,7 +235,7 @@ pub(super) fn scan(source: &str, builder: &mut Builder) {
                         let (content_end, after) =
                             end_tag(bytes, pos, name).unwrap_or((bytes.len(), bytes.len()));
                         builder.separator(tag_start..tag.end, true);
-                        text::scan_range(source, pos..content_end, builder, no_references);
+                        text::scan_range(source, pos..content_end, builder, literal_replacement);
                         if after > content_end {
                             builder.separator(content_end..after, true);
                         }
@@ -242,7 +244,7 @@ pub(super) fn scan(source: &str, builder: &mut Builder) {
                     // Everything after `<plaintext>` is literal text.
                     "plaintext" => {
                         builder.separator(tag_start..tag.end, true);
-                        text::scan_range(source, pos..bytes.len(), builder, no_references);
+                        text::scan_range(source, pos..bytes.len(), builder, literal_replacement);
                         pos = bytes.len();
                     }
                     _ => {}
@@ -254,9 +256,51 @@ pub(super) fn scan(source: &str, builder: &mut Builder) {
 
 const CDATA_OPEN: &[u8] = b"<![CDATA[";
 
-/// For text in which `&` is an ordinary character.
-fn no_references(_: &str, _: usize, _: usize) -> Option<(String, usize)> {
-    None
+fn is_filler(ch: char) -> bool {
+    matches!(ch, '\u{200b}' | '\u{2060}' | '\u{feff}')
+}
+
+fn literal_replacement(source: &str, pos: usize, limit: usize) -> Option<(String, usize)> {
+    let ch = source[pos..limit].chars().next()?;
+    is_filler(ch).then(|| (String::new(), pos + ch.len_utf8()))
+}
+
+fn html_replacement(source: &str, pos: usize, limit: usize) -> Option<(String, usize)> {
+    if source.as_bytes()[pos] == b'&' {
+        let (mut decoded, end) = entities::read_reference(source, pos, limit)?;
+        decoded.retain(|ch| !is_filler(ch));
+        Some((decoded, end))
+    } else {
+        literal_replacement(source, pos, limit)
+    }
+}
+
+fn has_visible_text(source: &str, range: Range<usize>) -> bool {
+    let mut pos = range.start;
+    while let Some(ch) = source[pos..range.end].chars().next() {
+        if ch.is_whitespace() {
+            pos += ch.len_utf8();
+        } else if let Some((decoded, end)) = html_replacement(source, pos, range.end)
+            && decoded.is_empty()
+        {
+            pos = end;
+        } else {
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{Mode, canonicalize};
+
+    #[test]
+    fn filler_keeps_head_hidden_and_preserves_joiners() {
+        let source = "<html>&#8203;<head>\u{2060}<title>hidden</title></head><p>👩&#8205;💻 می\u{200c}روم</p>";
+        let doc = canonicalize(source, Mode::HtmlText, super::Edges::Document);
+        assert_eq!(doc.text, "👩\u{200d}💻 می\u{200c}روم");
+    }
 }
 
 /// Offset of the next `<` that opens markup, at or after `from`.
@@ -397,7 +441,7 @@ fn read_tag(source: &str, pos: usize) -> Tag {
 /// Markup that opens at `pos` and is never closed. A browser hides everything
 /// after it. It is broken, so the text is kept and diffed.
 fn keep_unclosed(source: &str, pos: usize, builder: &mut Builder) {
-    text::scan_range(source, pos..source.len(), builder, entities::decode);
+    text::scan_range(source, pos..source.len(), builder, html_replacement);
 }
 
 /// Remembers where a forward search landed. The scanner only moves forward, so

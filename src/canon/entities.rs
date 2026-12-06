@@ -20,7 +20,7 @@ fn named() -> &'static HashMap<&'static str, &'static str> {
 ///
 /// Returns the decoded text and the offset just past the reference, or `None`
 /// when the ampersand is literal text. Never reads at or past `limit`.
-pub(super) fn decode(source: &str, pos: usize, limit: usize) -> Option<(String, usize)> {
+pub(super) fn read_reference(source: &str, pos: usize, limit: usize) -> Option<(String, usize)> {
     let bytes = &source.as_bytes()[..limit];
     if bytes.get(pos) != Some(&b'&') {
         return None;
