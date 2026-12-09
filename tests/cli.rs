@@ -175,8 +175,7 @@ fn identical_and_restyled_documents_exit_0() {
 fn html_filler_is_formatting_and_keeps_adjacent_edit_spans() {
     let sandbox = Sandbox::new();
     let before = "<table><tr><td></td></tr></table><p>Balance 120 USD</p>";
-    let with_filler =
-        "<table><tr><td>&#8203;</td></tr></table><p>Bal\u{200b}ance \u{2060}120\u{feff} USD</p>";
+    let with_filler = "<table><tr><td>&#8203;<span>&#8204;</span>&#8205;</td></tr></table><p>Bal\u{200b}ance \u{2060}120\u{feff} USD</p>";
     let old = sandbox.write("old.htm", before.as_bytes());
     let restyled = sandbox.write("restyled.htm", with_filler.as_bytes());
     let output = sandbox.run(&[&old, &restyled, "--json", "--mode", "html-text"]);

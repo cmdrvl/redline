@@ -1,7 +1,7 @@
 {
   "schema_version": "operator.v1",
   "name": "redline",
-  "tool_version": "0.1.1",
+  "tool_version": "0.1.2",
   "contract_version": "1.0.0",
   "description": "Deterministic prose and document diff: compares two versions of a text or HTML document and reports every change as exact byte spans in the original files, classified and redacted by default.",
   "repository": "https://github.com/cmdrvl/redline",

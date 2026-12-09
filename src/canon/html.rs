@@ -178,6 +178,15 @@ pub(super) fn scan(source: &str, builder: &mut Builder) {
                 if tag.closing {
                     continue;
                 }
+                if !in_head
+                    && !tag.self_closing
+                    && BLOCK.contains(&name)
+                    && !matches!(name, "html" | "body" | "pre" | "title")
+                    && let Some(close) = empty_joiner_block(source, pos, name)
+                {
+                    pos = close;
+                    continue;
+                }
 
                 match name {
                     // Code. Never rendered; an unclosed one runs to the end.
@@ -260,6 +269,62 @@ fn is_filler(ch: char) -> bool {
     matches!(ch, '\u{200b}' | '\u{2060}' | '\u{feff}')
 }
 
+fn is_joiner(ch: char) -> bool {
+    matches!(ch, '\u{200c}' | '\u{200d}')
+}
+
+/// Confirm an explicit closing tag and only invisible text inside the block.
+/// Inline markup may wrap the filler. Another block, raw-text content, or
+/// visible text stops the lookahead, so a joiner amid real text stays intact.
+fn empty_joiner_block(source: &str, mut pos: usize, name: &str) -> Option<usize> {
+    let bytes = source.as_bytes();
+    let mut saw_joiner = false;
+    while pos < bytes.len() {
+        let end = next_markup(bytes, pos);
+        while pos < end {
+            let ch = source[pos..end].chars().next()?;
+            if ch == '&' {
+                let (decoded, after) = entities::read_reference(source, pos, end)?;
+                if !decoded
+                    .chars()
+                    .all(|ch| ch.is_whitespace() || is_filler(ch) || is_joiner(ch))
+                {
+                    return None;
+                }
+                saw_joiner |= decoded.chars().any(is_joiner);
+                pos = after;
+            } else if ch.is_whitespace() || is_filler(ch) || is_joiner(ch) {
+                saw_joiner |= is_joiner(ch);
+                pos += ch.len_utf8();
+            } else {
+                return None;
+            }
+        }
+        if pos == bytes.len() {
+            return None;
+        }
+        if bytes[pos..].starts_with(b"<!--") {
+            pos = comment_end(bytes, pos);
+            continue;
+        }
+        let tag = read_tag(source, pos);
+        let inner = tag.name.as_str();
+        if tag.closing && inner == name {
+            return (saw_joiner && bytes[tag.end.saturating_sub(1)] == b'>').then_some(pos);
+        }
+        if (BLOCK.contains(&inner) && inner != "br")
+            || matches!(
+                inner,
+                "" | "script" | "style" | "textarea" | "xmp" | "plaintext" | "ix:header"
+            )
+        {
+            return None;
+        }
+        pos = tag.end;
+    }
+    None
+}
+
 fn literal_replacement(source: &str, pos: usize, limit: usize) -> Option<(String, usize)> {
     let ch = source[pos..limit].chars().next()?;
     is_filler(ch).then(|| (String::new(), pos + ch.len_utf8()))
@@ -300,6 +365,17 @@ mod tests {
         let source = "<html>&#8203;<head>\u{2060}<title>hidden</title></head><p>👩&#8205;💻 می\u{200c}روم</p>";
         let doc = canonicalize(source, Mode::HtmlText, super::Edges::Document);
         assert_eq!(doc.text, "👩\u{200d}💻 می\u{200c}روم");
+    }
+
+    #[test]
+    fn blank_block_discards_joiners_but_real_text_keeps_them_across_inline_tags() {
+        let source = "<table><tr><td><span>&#8204;</span>&nbsp;\u{200d}</td></tr></table>\
+            <p>می<span>\u{200c}</span>خواهم क्\u{200d}ष 👨<span>&#8205;</span>👩\u{200d}👧\u{200d}👦</p>";
+        let doc = canonicalize(source, Mode::HtmlText, super::Edges::Document);
+        assert_eq!(
+            doc.text,
+            "می\u{200c}خواهم क्\u{200d}ष 👨\u{200d}👩\u{200d}👧\u{200d}👦"
+        );
     }
 }
 
